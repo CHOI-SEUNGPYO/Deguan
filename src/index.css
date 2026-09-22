@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --apple-bg: #F5F5F7;
+    --apple-border: rgba(0, 0, 0, 0.08);
+    --apple-subtle: rgba(0, 0, 0, 0.04);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Pretendard", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    zoom: var(--app-zoom, 0.95);
+  }
+
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--apple-bg);
+    color: #1D1D1F;
+    overflow: hidden;
+    user-select: none;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Zero Latency Instant Feedback Rule from apple-design.md */
+.apple-pressable {
+  transition: transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1), background-color 150ms ease, box-shadow 150ms ease;
+  will-change: transform;
+}
+
+.apple-pressable:active {
+  transform: scale(0.975);
+}
+
+/* Subtle Apple Glassmorphism */
+.apple-glass {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.apple-glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+/* Fixed Regular Class Hatching Pattern */
+.bg-fixed-hatch {
+  background-color: #F0F0F3;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(0, 0, 0, 0.03),
+    rgba(0, 0, 0, 0.03) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+/* Apple Custom Minimalist Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Apple Spring Physics Transition Classes */
+.spring-transition {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Timetable Laser Sweep Animation */
+
+.animate-laser-sweep {
+  animation: appleLaserSweep 200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  transform-origin: left center;
+}
+
+.animate-laser-sweep-prev {
+  animation: appleLaserSweep 200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  transform-origin: right center;
+}

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Production Build & Packaging Artifacts
+dist/
+dist-release/
+release/
+
+# Database & Runtime Local Data (보안: 실제 DB 및 백업 파일 제외)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.backup
+*.log
+
+# Environment Variables (보안: 실제 설정 제외, .env.example 견본만 커밋)
+.env
+.env.local
+.env.*.local
+
+# Temporary & Scratch Development Files
+scratch/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editor Files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
