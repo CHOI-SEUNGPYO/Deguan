@@ -73,7 +73,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <div className="flex items-center justify-between gap-4">
         {/* Date Navigation & Status Badges */}
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="inline-flex items-center bg-white rounded-2xl p-1 shadow-apple-sm border border-black/[0.06]">
+          <div data-tour="date-nav" className="inline-flex items-center bg-white rounded-2xl p-1 shadow-apple-sm border border-black/[0.06]">
             <button
               onClick={handlePrevDay}
               title="이전 일자"
@@ -179,7 +179,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           )}
 
           {/* Conflict / Overlap Monitor Pills */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div data-tour="conflict-badge" className="flex items-center gap-1.5 shrink-0">
             {conflictSummary.unacknowledgedClassOverlapCount > 0 && (
               <button
                 onClick={onOpenConflictInspector}
@@ -250,6 +250,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
           {onOpenNewBooking && (
             <button
+              data-tour="new-booking"
               onClick={onOpenNewBooking}
               className="apple-pressable flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12.5px] font-medium shadow-apple-sm transition-all shadow-blue-500/20 whitespace-nowrap shrink-0"
             >

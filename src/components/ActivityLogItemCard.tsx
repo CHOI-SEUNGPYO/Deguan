@@ -19,14 +19,17 @@ export const getActionLabel = (action: string): string => {
     case 'RESERVATION_CREATE': return '대관 승인';
     case 'RESERVATION_UPDATE': return '대관 수정';
     case 'RESERVATION_DELETE': return '대관 취소';
-    case 'RESERVATION_BATCH_CREATE': return '대관 일괄';
+    case 'RESERVATION_BATCH_CREATE':
+    case 'BATCH_RESERVATION_CREATE': return '대관 일괄';
     case 'ROOM_CREATE': return '강의실 추가';
     case 'ROOM_UPDATE': return '강의실 수정';
     case 'ROOM_DELETE': return '강의실 삭제';
     case 'CLASS_CREATE': return '수업 추가';
     case 'CLASS_UPDATE': return '수업 수정';
     case 'CLASS_DELETE': return '수업 삭제';
+    case 'CLASS_DELETE_ALL':
     case 'CLASSES_DELETE_ALL': return '시간표 초기화';
+    case 'TIMETABLE_IMPORT':
     case 'TIMETABLE_BATCH_IMPORT': return '시간표 등록';
     case 'CONFLICT_ACKNOWLEDGE': return '중복 승인';
     case 'CONFLICT_UNACKNOWLEDGE': return '승인 해제';
@@ -137,12 +140,12 @@ export const ActivityLogItemCard: React.FC<ActivityLogItemCardProps> = ({ log })
       </div>
 
       {/* 2. Badge */}
-      <div className="w-24 shrink-0">
+      <div className="w-28 shrink-0 flex items-center">
         <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${badge.bg}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border max-w-full overflow-hidden ${badge.bg}`}
         >
-          {badge.icon}
-          <span>{getActionLabel(log.action)}</span>
+          <span className="shrink-0">{badge.icon}</span>
+          <span className="truncate">{getActionLabel(log.action)}</span>
         </span>
       </div>
 

@@ -41,6 +41,9 @@ export const AcademicScheduleModal: React.FC<AcademicScheduleModalProps> = ({
   const sem = semesters.find(s => s.id === selectedSemesterId) || currentSemester;
 
   // Form states
+  const [semesterName, setSemesterName] = useState<string>('');
+  const [semesterStartDate, setSemesterStartDate] = useState<string>('');
+  const [semesterEndDate, setSemesterEndDate] = useState<string>('');
   const [midtermStart, setMidtermStart] = useState<string>('');
   const [midtermEnd, setMidtermEnd] = useState<string>('');
   const [finalStart, setFinalStart] = useState<string>('');
@@ -56,6 +59,9 @@ export const AcademicScheduleModal: React.FC<AcademicScheduleModalProps> = ({
   useEffect(() => {
     if (sem) {
       setSelectedSemesterId(sem.id);
+      setSemesterName(sem.name || '');
+      setSemesterStartDate(sem.startDate || '');
+      setSemesterEndDate(sem.endDate || '');
       setMidtermStart(sem.midtermStartDate || '');
       setMidtermEnd(sem.midtermEndDate || '');
       setFinalStart(sem.finalStartDate || '');
@@ -90,7 +96,19 @@ export const AcademicScheduleModal: React.FC<AcademicScheduleModalProps> = ({
     e.preventDefault();
     if (!sem) return;
 
+    if (!semesterStartDate || !semesterEndDate) {
+      alert('학기 시작일과 종료일을 모두 입력해주세요.');
+      return;
+    }
+    if (semesterStartDate > semesterEndDate) {
+      alert('학기 종료일은 시작일 이후여야 합니다.');
+      return;
+    }
+
     onUpdateSemester(sem.id, {
+      name: semesterName.trim() || sem.name,
+      startDate: semesterStartDate,
+      endDate: semesterEndDate,
       midtermStartDate: midtermStart.trim() || undefined,
       midtermEndDate: midtermEnd.trim() || undefined,
       finalStartDate: finalStart.trim() || undefined,
@@ -175,14 +193,48 @@ export const AcademicScheduleModal: React.FC<AcademicScheduleModalProps> = ({
 
             {/* Main Form Body */}
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* Semester Basic Info Banner */}
-              <div className="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200/80 flex items-start gap-3">
-                <Info className="w-4 h-4 text-[#0071E3] shrink-0 mt-0.5" />
-                <div className="text-[12px] leading-relaxed text-[#1D1D1F]">
-                  <span className="font-semibold text-[#0071E3]">{sem?.name}</span> 정규 운영 기간:{' '}
-                  <strong>{sem?.startDate} ~ {sem?.endDate}</strong>
-                  <div className="text-[#6E6E73] text-[11.5px] mt-0.5">
-                    시험 기간 및 보강주간을 설정하면 달력에 배지가 표시되며 정규 수업 및 중복 대관 처리가 학사 규정에 맞게 자동 조정됩니다.
+              {/* Semester Basic Info & Period Editor */}
+              <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <Info className="w-4 h-4 text-[#0071E3] shrink-0 mt-0.5" />
+                  <div className="text-[12px] leading-relaxed text-[#1D1D1F]">
+                    <span className="font-bold text-[#0071E3]">학기 정규 운영 기간 설정</span>
+                    <div className="text-[#6E6E73] text-[11.5px] mt-0.5">
+                      개강일과 종강일을 설정하면 해당 기간 동안 정규 시간표가 표시되며, 기간 외 날짜는 방학으로 분류됩니다.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[11px] text-[#6E6E73] font-medium mb-1">학기 명칭</label>
+                    <input
+                      type="text"
+                      value={semesterName}
+                      onChange={e => setSemesterName(e.target.value)}
+                      placeholder="예: 2026학년도 2학기"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-black/[0.12] bg-white text-[12.5px] font-medium outline-none focus:border-[#0071E3] focus:ring-2 focus:ring-blue-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#6E6E73] font-medium mb-1">개강일 (시작일)</label>
+                    <input
+                      type="date"
+                      value={semesterStartDate}
+                      onChange={e => setSemesterStartDate(e.target.value)}
+                      required
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-black/[0.12] bg-white text-[12.5px] outline-none focus:border-[#0071E3] focus:ring-2 focus:ring-blue-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#6E6E73] font-medium mb-1">종강일 (종료일)</label>
+                    <input
+                      type="date"
+                      value={semesterEndDate}
+                      onChange={e => setSemesterEndDate(e.target.value)}
+                      required
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-black/[0.12] bg-white text-[12.5px] outline-none focus:border-[#0071E3] focus:ring-2 focus:ring-blue-200"
+                    />
                   </div>
                 </div>
               </div>

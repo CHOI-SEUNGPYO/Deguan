@@ -11,6 +11,7 @@ import {
   Globe,
   History,
   CalendarRange,
+  HelpCircle,
 } from 'lucide-react';
 import { Reservation } from '../types/reservation';
 import { useReservationStore } from '../hooks/useReservationStore';
@@ -28,6 +29,7 @@ import { SecuritySettingsModal } from '../components/SecuritySettingsModal';
 import { SettingsHubModal } from '../components/SettingsHubModal';
 import { ServerInfoModal } from '../components/ServerInfoModal';
 import { ActivityLogModal } from '../components/ActivityLogModal';
+import { AdminGuideTour } from '../components/AdminGuideTour';
 interface AdminDashboardPageProps {
   store: ReturnType<typeof useReservationStore>;
   availableFloors: number[];
@@ -113,6 +115,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [isServerInfoOpen, setIsServerInfoOpen] = useState(false);
   const [isActivityLogOpen, setIsActivityLogOpen] = useState(false);
   const [isAcademicScheduleOpen, setIsAcademicScheduleOpen] = useState(false);
+  const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
 
   // Booking triggers
   const handleOpenBookingRange = useCallback((roomId: string, startTime: string, endTime: string) => {
@@ -218,6 +221,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
 
             <button
+              data-tour="web-info"
               onClick={() => setIsServerInfoOpen(true)}
               title="스마트폰, 태블릿, 다른 PC에서 접속할 수 있는 네트워크 웹 주소를 확인합니다."
               className="apple-pressable flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/90 hover:bg-blue-100 text-[#0071E3] border border-blue-200/80 text-[12px] font-semibold shadow-apple-sm transition-all whitespace-nowrap"
@@ -227,6 +231,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
 
             <button
+              data-tour="room-manager"
               onClick={() => setIsRoomManagerOpen(true)}
               title="강의실 추가, 수정 및 삭제 관리"
               className="apple-pressable flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[#1D1D1F] bg-black/[0.04] hover:bg-black/[0.08] transition-colors whitespace-nowrap"
@@ -236,6 +241,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
 
             <button
+              data-tour="timetable-manager"
               onClick={() => setIsTimetableModalOpen(true)}
               title="학기 정규 수업 시간표 관리 및 개별 수정"
               className="apple-pressable flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[#1D1D1F] bg-black/[0.04] hover:bg-black/[0.08] transition-colors whitespace-nowrap"
@@ -245,6 +251,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
 
             <button
+              data-tour="academic-schedule"
               onClick={() => setIsAcademicScheduleOpen(true)}
               title="중간·기말고사 기간, 학부 수업 숨김 및 보강주간 요일 대체(시간표 옮김) 관리"
               className="apple-pressable flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[#1D1D1F] bg-black/[0.04] hover:bg-black/[0.08] transition-colors whitespace-nowrap"
@@ -254,6 +261,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
 
             <button
+              data-tour="activity-log"
               onClick={() => setIsActivityLogOpen(true)}
               title="대관 승인·수정·취소, 강의실, 시간표 및 접속 IP 등 모든 작업 감사 로그 열람"
               className="apple-pressable flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[#1D1D1F] bg-black/[0.04] hover:bg-black/[0.08] transition-colors whitespace-nowrap"
@@ -263,6 +271,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
 
             <button
+              onClick={() => setIsUserGuideOpen(true)}
+              title="화면 위에서 직접 따라 해보는 인터랙티브 관리자 가이드 시작"
+              className="apple-pressable flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[#0071E3] bg-blue-50/70 hover:bg-blue-100 border border-blue-200/70 transition-colors whitespace-nowrap"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#0071E3]" />
+              <span>사용 가이드</span>
+            </button>
+
+            <button
+              data-tour="settings"
               onClick={() => setIsSettingsHubOpen(true)}
               title="대관 시스템 설정, 데이터 백업 및 복원, 보안 설정"
               className="apple-pressable p-2 rounded-xl text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.06] transition-colors relative"
@@ -299,7 +317,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       </div>
 
       {/* 3. 2D Sticky Freeze Time Table Matrix (Interactive Admin Mode) */}
-      <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col">
+      <div data-tour="matrix-area" className="flex-1 min-h-0 w-full overflow-hidden flex flex-col">
         <TimeTableMatrix
           rooms={filteredRooms}
           matrixData={matrixData}
@@ -442,6 +460,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       <ActivityLogModal
         isOpen={isActivityLogOpen}
         onClose={() => setIsActivityLogOpen(false)}
+      />
+
+      {/* 7. Interactive Spotlight Admin Guide Tour */}
+      <AdminGuideTour
+        isOpen={isUserGuideOpen}
+        onClose={() => setIsUserGuideOpen(false)}
       />
     </div>
   );

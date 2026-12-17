@@ -84,6 +84,18 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', serverTime: new Date().toISOString() });
 });
 
+// Download official Word user manual (.docx)
+app.get('/api/manual/download', (req, res) => {
+  const filename = '강의실 대관 관리 시스템 사용자 매뉴얼.docx';
+  const manualPath = path.join(__dirname, '..', filename);
+  if (!fs.existsSync(manualPath)) {
+    return res.status(404).json({ success: false, error: '매뉴얼 파일을 찾을 수 없습니다.' });
+  }
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+  res.sendFile(manualPath);
+});
+
 app.get('/api/server-info', (req, res) => {
   try {
     const localIps = getLocalIps();
