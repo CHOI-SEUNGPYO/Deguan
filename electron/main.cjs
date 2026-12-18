@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { fork, execSync } = require('child_process');
 const http = require('http');
+const net = require('net');
 const os = require('os');
 
 // -------------------------------------------------------------
@@ -22,6 +23,7 @@ let tray = null;
 let serverProcess = null;
 let isQuitting = false;
 let hasShownTrayBalloon = false;
+let activePort = Number(process.env.PORT) || 3000;
 
 // Determine persistent data directory in AppData for SQLite
 const dataDir = app.isPackaged
@@ -91,9 +93,34 @@ function cleanupStaleServerOnPort(port) {
   });
 }
 
+// Check whether a TCP port is available to bind on 0.0.0.0
+function isPortAvailable(port) {
+  return new Promise((resolve) => {
+    const tester = net.createServer();
+    tester.once('error', () => resolve(false));
+    tester.once('listening', () => {
+      tester.close(() => resolve(true));
+    });
+    tester.listen(port, '0.0.0.0');
+  });
+}
+
+// Find the first available port starting from preferredPort (falls back to 3001, 3002, ...)
+async function findAvailablePort(preferredPort, maxAttempts = 20) {
+  for (let offset = 0; offset < maxAttempts; offset++) {
+    const candidate = preferredPort + offset;
+    if (await isPortAvailable(candidate)) {
+      return candidate;
+    }
+  }
+  throw new Error(`포트 ${preferredPort}~${preferredPort + maxAttempts - 1}가 모두 사용 중입니다.`);
+}
+
 // Start Node Express Backend Server
 async function startServer() {
-  await cleanupStaleServerOnPort(3000);
+  const preferredPort = Number(process.env.PORT) || 3000;
+  await cleanupStaleServerOnPort(preferredPort);
+  activePort = await findAvailablePort(preferredPort);
 
   return new Promise((resolve, reject) => {
     const serverScript = path.join(__dirname, '..', 'server', 'index.js');
@@ -102,7 +129,7 @@ async function startServer() {
     const forkOptions = {
       env: {
         ...process.env,
-        PORT: '3000',
+        PORT: String(activePort),
         DEGUAN_DATA_DIR: dataDir,
         PARENT_PID: String(process.pid),
       },
@@ -146,7 +173,7 @@ async function startServer() {
     let attempts = 0;
     const interval = setInterval(() => {
       attempts++;
-      http.get('http://localhost:3000/api/health', res => {
+      http.get(`http://localhost:${activePort}/api/health`, res => {
         if (res.statusCode === 200) {
           clearInterval(interval);
           resolve();
@@ -241,7 +268,7 @@ function createWindow(shouldShow = true) {
     show: false,
   });
 
-  mainWindow.loadURL('http://localhost:3000');
+  mainWindow.loadURL(`http://localhost:${activePort}`);
 
   mainWindow.once('ready-to-show', () => {
     if (shouldShow) {
@@ -286,7 +313,7 @@ function createTray() {
   const updateContextMenu = () => {
     const isAutoStart = app.getLoginItemSettings().openAtLogin;
     const currentIps = getLocalIps();
-    const currentPrimaryUrl = currentIps.length > 0 ? `http://${currentIps[0]}:3000` : 'http://localhost:3000';
+    const currentPrimaryUrl = currentIps.length > 0 ? `http://${currentIps[0]}:${activePort}` : `http://localhost:${activePort}`;
 
     const contextMenu = Menu.buildFromTemplate([
       {
@@ -306,13 +333,13 @@ function createTray() {
       },
       {
         label: '🌐 웹 브라우저에서 열기 (로컬)',
-        click: () => shell.openExternal('http://localhost:3000'),
+        click: () => shell.openExternal(`http://localhost:${activePort}`),
       },
       {
         label: `📋 네트워크 접속 주소 복사 (${currentPrimaryUrl})`,
         click: () => {
           const activeIps = getLocalIps();
-          const activeUrl = activeIps.length > 0 ? `http://${activeIps[0]}:3000` : 'http://localhost:3000';
+          const activeUrl = activeIps.length > 0 ? `http://${activeIps[0]}:${activePort}` : `http://localhost:${activePort}`;
           clipboard.writeText(activeUrl);
           if (tray && process.platform === 'win32') {
             tray.displayBalloon({
@@ -324,7 +351,7 @@ function createTray() {
       },
       { type: 'separator' },
       {
-        label: '🟢 서버 상태: 정상 가동 중 (포트 3000)',
+        label: `🟢 서버 상태: 정상 가동 중 (포트 ${activePort})`,
         enabled: false,
       },
       {

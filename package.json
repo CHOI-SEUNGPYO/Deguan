@@ -1,7 +1,7 @@
 {
   "name": "deguan-lecture-room-reservation",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "강의실 대관 관리 시스템 데스크톱 애플리케이션 및 백그라운드 서버",
   "author": "Deguan Team",
   "type": "module",

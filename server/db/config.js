@@ -10,6 +10,8 @@ export function getSystemConfig() {
     subtitle: '종합 공간 매트릭스',
     department: '건축학과',
     adminContact: '',
+    networkAccessMode: 'auto_lan', // 'auto_lan' | 'custom' | 'all'
+    allowedIpPatterns: '',         // e.g. '165.229.61.*, 192.168.0.*'
   };
   for (const row of rows) {
     config[row.key] = row.value;

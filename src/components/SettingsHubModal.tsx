@@ -21,7 +21,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { SystemConfig, Room, RoomInput, RegularClassInput, Semester } from '../types/reservation';
+import { SystemConfig, Room, RoomInput, RegularClassInput, Semester, ServerInfo } from '../types/reservation';
+import { NetworkSecuritySection } from './NetworkSecuritySection';
 import { parseTimetableExcel, ParsedTimetableResult } from '../utils/timetableExcelParser';
 import { getDefaultSemester } from '../hooks/useReservationStore';
 import { apiChangePassword, apiLogout, apiCheckAuth } from '../services/api';
@@ -63,6 +64,7 @@ interface SettingsHubModalProps {
   roomsCount: number;
   classesCount: number;
   reservationsCount: number;
+  serverInfo?: ServerInfo | null;
 }
 
 export const SettingsHubModal: React.FC<SettingsHubModalProps> = ({
@@ -83,6 +85,7 @@ export const SettingsHubModal: React.FC<SettingsHubModalProps> = ({
   roomsCount,
   classesCount,
   reservationsCount,
+  serverInfo,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
 
@@ -1086,6 +1089,14 @@ export const SettingsHubModal: React.FC<SettingsHubModalProps> = ({
                       </button>
                     </div>
                   </form>
+
+                  {/* Network Access Control (IP Allowlist) */}
+                  <NetworkSecuritySection
+                    systemConfig={systemConfig}
+                    serverInfo={serverInfo}
+                    isOpen={isOpen}
+                    onUpdateSystemConfig={onUpdateSystemConfig}
+                  />
                 </div>
               )}
             </div>

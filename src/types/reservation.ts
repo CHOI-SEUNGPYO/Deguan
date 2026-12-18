@@ -186,16 +186,21 @@ export interface FilterState {
   hasTv?: boolean; // TV 구비 호실만 표시
 }
 
+export type NetworkAccessMode = 'auto_lan' | 'custom' | 'all';
+
 export interface SystemConfig {
   systemTitle: string;
   subtitle: string;
   department: string;
   adminContact?: string;
+  networkAccessMode?: NetworkAccessMode;
+  allowedIpPatterns?: string;
 }
 
 export interface ServerInfo {
   port: number;
   localIps: string[];
+  detectedSubnets?: string[];
   hostname: string;
   platform: string;
   isDefaultPassword: boolean;

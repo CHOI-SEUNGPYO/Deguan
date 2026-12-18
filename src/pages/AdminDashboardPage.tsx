@@ -447,6 +447,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         roomsCount={rooms.length}
         classesCount={regularClasses.length}
         reservationsCount={reservations.length}
+        serverInfo={store.serverInfo}
       />
 
       {/* 5. Server Information & Web Access Guide Modal */}

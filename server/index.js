@@ -1,9 +1,19 @@
 import express from 'express';
-import cors from 'cors';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import {
+  getLocalIps,
+  normalizeClientIp,
+  getAutoDetectedSubnets,
+  sanitizePublicConfig,
+  dynamicCorsMiddleware,
+  securityHeadersMiddleware,
+  ipAccessControlMiddleware,
+  checkLoginRateLimit,
+  recordLoginAttempt,
+} from './middleware/security.js';
 import {
   getAllData,
   createReservation,
@@ -39,46 +49,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 3000;
 
-// Restrict CORS to localhost, private intranet LAN ranges, Electron/file, or same-origin
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || origin === 'null' || origin === 'file://') return callback(null, true);
-    const isLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-    const isPrivateLan = /^https?:\/\/(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|165\.229\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin);
-    if (isLocalhost || isPrivateLan) {
-      return callback(null, true);
-    }
-    callback(new Error('CORS 정책에 의해 차단된 도메인입니다.'));
-  },
-  credentials: true,
-}));
+// Security, CORS, JSON body parsing & IP access control middleware
+app.use(dynamicCorsMiddleware);
 app.use(express.json({ limit: '10mb' }));
-
-// Force no-cache on all responses to prevent browser caching
-app.use((req, res, next) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  next();
-});
+app.use(securityHeadersMiddleware);
+app.use(ipAccessControlMiddleware);
 
 // -------------------------------------------------------------
 // REST API Routes
 // -------------------------------------------------------------
-function getLocalIps() {
-  const interfaces = os.networkInterfaces();
-  const ips = [];
-  for (const name of Object.keys(interfaces)) {
-    for (const iface of interfaces[name]) {
-      if ('IPv4' === iface.family && !iface.internal) {
-        ips.push(iface.address);
-      }
-    }
-  }
-  return ips;
-}
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', serverTime: new Date().toISOString() });
@@ -99,11 +81,14 @@ app.get('/api/manual/download', (req, res) => {
 app.get('/api/server-info', (req, res) => {
   try {
     const localIps = getLocalIps();
-    const config = getSystemConfig();
+    const token = req.headers['x-auth-token'];
+    const isAdmin = validateSessionToken(token);
+    const config = sanitizePublicConfig(getSystemConfig(), isAdmin);
     res.json({
       success: true,
       port: Number(PORT),
       localIps,
+      detectedSubnets: getAutoDetectedSubnets(),
       hostname: os.hostname(),
       platform: process.platform,
       isSetupCompleted: isSetupCompleted(),
@@ -120,55 +105,8 @@ app.get('/api/server-info', (req, res) => {
 });
 
 // -------------------------------------------------------------
-// Authentication Routes & Security Middleware (Brute-force protection)
+// Authentication Routes (Protected by Brute-Force Rate Limiter)
 // -------------------------------------------------------------
-const loginAttempts = new Map();
-const MAX_ATTEMPTS = 5;
-const LOCKOUT_WINDOW_MS = 60 * 1000; // 1 minute lockout
-
-function checkLoginRateLimit(ip) {
-  const record = loginAttempts.get(ip);
-  if (!record) return { allowed: true };
-  const now = Date.now();
-  if (record.lockUntil && record.lockUntil > now) {
-    const remainingSec = Math.ceil((record.lockUntil - now) / 1000);
-    return {
-      allowed: false,
-      error: `연속된 로그인 실패로 차단되었습니다. ${remainingSec}초 후에 다시 시도해주세요.`,
-    };
-  }
-  if (now - record.firstAttempt > LOCKOUT_WINDOW_MS) {
-    loginAttempts.delete(ip);
-    return { allowed: true };
-  }
-  return { allowed: true };
-}
-
-function recordLoginAttempt(ip, success) {
-  const now = Date.now();
-  if (success) {
-    loginAttempts.delete(ip);
-    return;
-  }
-  const record = loginAttempts.get(ip) || { count: 0, firstAttempt: now, lockUntil: 0 };
-  record.count += 1;
-  if (record.count >= MAX_ATTEMPTS) {
-    record.lockUntil = now + LOCKOUT_WINDOW_MS;
-    record.count = 0;
-  }
-  loginAttempts.set(ip, record);
-}
-
-// Clean up expired rate-limit records every 10 minutes to prevent memory leaks
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of loginAttempts.entries()) {
-    if (now - record.firstAttempt > LOCKOUT_WINDOW_MS * 5 && (!record.lockUntil || record.lockUntil < now)) {
-      loginAttempts.delete(ip);
-    }
-  }
-}, 10 * 60 * 1000).unref();
-
 app.post('/api/auth/login', (req, res) => {
   try {
     if (!isSetupCompleted()) {
@@ -179,7 +117,7 @@ app.post('/api/auth/login', (req, res) => {
       });
     }
 
-    const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+    const clientIp = normalizeClientIp(req.ip || req.connection?.remoteAddress || 'unknown');
     const rateCheck = checkLoginRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return res.status(429).json({ success: false, error: rateCheck.error });
@@ -230,16 +168,17 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.post('/api/auth/change-password', (req, res) => {
   try {
-    const clientIp = req.ip || req.connection?.remoteAddress || 'unknown';
+    const clientIp = normalizeClientIp(req.ip || req.connection?.remoteAddress || 'unknown');
     const token = req.headers['x-auth-token'];
     const isAuthenticated = validateSessionToken(token);
 
-    // Only unauthenticated callers are subjected to the IP brute-force lockout
-    if (!isAuthenticated) {
-      const rateCheck = checkLoginRateLimit(clientIp);
-      if (!rateCheck.allowed) {
-        return res.status(429).json({ success: false, error: rateCheck.error });
-      }
+    // Require authenticated admin session once initial setup is completed
+    if (isSetupCompleted() && !isAuthenticated) {
+      return res.status(401).json({
+        success: false,
+        error: '비밀번호 변경은 관리자 로그인 후 진행할 수 있습니다.',
+        code: 'UNAUTHORIZED',
+      });
     }
 
     const { oldPassword, newPassword } = req.body;
@@ -274,7 +213,7 @@ app.post('/api/auth/setup-password', (req, res) => {
       });
     }
 
-    const clientIp = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+    const clientIp = normalizeClientIp(req.ip || req.connection?.remoteAddress || '127.0.0.1');
     const { newPassword } = req.body;
     const result = setAdminPasswordDirect(newPassword, '관리자', clientIp);
     if (!result.success) {
@@ -331,7 +270,9 @@ app.get('/api/all', (req, res) => {
 // System Config endpoints
 app.get('/api/config', (req, res) => {
   try {
-    const config = getSystemConfig();
+    const token = req.headers['x-auth-token'];
+    const isAdmin = validateSessionToken(token);
+    const config = sanitizePublicConfig(getSystemConfig(), isAdmin);
     res.json({ success: true, data: config });
   } catch (err) {
     console.error('Error in GET /api/config:', err);
